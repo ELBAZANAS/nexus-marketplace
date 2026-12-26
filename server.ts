@@ -274,8 +274,8 @@ function generateOfflineResponse(
   let matchedCategory = "";
   for (const cat of categoriesList) {
     const lowerCat = cat.toLowerCase();
-    if (query.includes(lowerCat) || 
-        (lowerCat.includes("audio") && query.includes("audio")) || 
+    if (query.includes(lowerCat) ||
+        (lowerCat.includes("audio") && query.includes("audio")) ||
         (lowerCat.includes("acoustics") && query.includes("acoustics")) ||
         (lowerCat.includes("home") && query.includes("home")) ||
         (lowerCat.includes("office") && query.includes("office")) ||
@@ -304,8 +304,8 @@ function generateOfflineResponse(
   // 1. GUEST ACTIONS
   if (!currentUser) {
     if (query.includes("search") || query.includes("find") || query.includes("look for") || query.includes("show me")) {
-      const searchTerms = query.replace(/(search for|find|look for|show me|products|items|product|item)/g, "").trim();
-      response.message = `I searched the catalog for "${searchTerms || 'all'}" in Offline Mode. Here are the items that matched your query. To unlock full natural-language capabilities, please configure your GEMINI_API_KEY in the settings menu.`;
+      const searchTerms = query.replace(/\b(search(?: for)?|find|look for|show me|products?|items?|catalog)\b/g, "").trim();
+      response.message = "Here are the matching products.";
       response.actions.push({
         type: "SEARCH_PRODUCTS",
         payload: { query: searchTerms }
@@ -314,62 +314,40 @@ function generateOfflineResponse(
     }
 
     if (query.includes("add") || query.includes("cart") || query.includes("buy") || query.includes("checkout") || query.includes("shop") || query.includes("purchase") || query.includes("order") || query.includes("deliver") || query.includes("list")) {
-      response.message = "Welcome to Nexus Commercial Core! I notice you are currently browsing as a Guest. You must register or log in first before you can start shopping, add premium products to your cart, set shipping details, publish listings, or complete checkout. Please click Sign In at the top right of the screen to sign up or log in.";
+      response.message = "Add items using the + button. Sign in as a buyer to manage your cart here or check out.";
       return response;
     }
-
-    response.message = `Hello! Welcome to the Nexus Commercial Core marketplace. You are currently browsing as a Guest. To ask me anything, start shopping, list products, or perform administrative tasks, please click Sign In at the top right of the screen to create an account or sign in.`;
+    response.message = "Try asking me to find headphones or show the travel category.";
     return response;
   }
 
   // 2. BUYER ACTIONS
   if (currentRole === 'buyer') {
-    if (query.includes("add") || query.includes("buy") || query.includes("cart") || query.includes("purchase")) {
-      const matchedProduct = products.find(p => 
-        query.includes(p.title.toLowerCase()) || 
-        query.includes(p.id.toLowerCase()) ||
-        p.title.toLowerCase().split(" ").some(word => word.length > 3 && query.includes(word))
-      );
-
-      if (matchedProduct) {
-        let quantity = 1;
-        const numberMatch = query.match(/\b\d+\b/);
-        if (numberMatch) {
-          quantity = parseInt(numberMatch[0], 10);
-        }
-        
-        response.message = `I have dispatched a request to add ${quantity}x "${matchedProduct.title}" to your shopping cart. Let me know if you would like to adjust quantities or checkout!`;
-        response.actions.push({
-          type: "ADD_TO_CART",
-          payload: { productId: matchedProduct.id, quantity }
-        });
+    const changing = /\b(increase|decrease|change|remove|reduce|subtract|set)\b/.test(query);
+    const adding = /\b(add|buy|purchase)\b/.test(query);
+    if ((changing || adding) && !query.includes("address")) {
+      const id = query.match(/\bp-[\w-]+\b/)?.[0];
+      const candidates = changing ? products.filter(p => cart.some(line => line.productId === p.id)) : products;
+      const match = candidates.find(p => p.id === id || query.includes(p.title.toLowerCase())) ??
+        candidates.find(p => p.title.toLowerCase().split(" ").some((word: string) => word.length > 3 && query.includes(word)));
+      if (match) {
+        const quantityText = query.replace(id || "", "").match(/\b\d+\b/)?.[0];
+        const count = Number(quantityText ?? 1);
+        const current = cart.find(line => line.productId === match.id)?.quantity ?? 0;
+        const quantity = /\b(decrease|reduce|subtract)\b/.test(query) ? Math.max(0, current - count)
+          : query.includes("remove") ? (quantityText ? Math.max(0, current - count) : 0)
+          : query.includes("increase") && !query.includes(" to ") ? current + count : count;
+        response.message = "Updating your cart.";
+        response.actions.push({ type: changing ? "CHANGE_CART_QTY" : "ADD_TO_CART",
+          payload: { productId: match.id, quantity } });
         return response;
       }
     }
 
-    if (query.includes("increase") || query.includes("decrease") || query.includes("change") || query.includes("quantity") || query.includes("remove")) {
-      const matchedProduct = products.find(p => 
-        query.includes(p.title.toLowerCase()) || 
-        p.title.toLowerCase().split(" ").some(word => word.length > 3 && query.includes(word))
-      );
-
-      if (matchedProduct) {
-        let quantity = 1;
-        const numberMatch = query.match(/\b\d+\b/);
-        if (numberMatch) {
-          quantity = parseInt(numberMatch[0], 10);
-        }
-        if (query.includes("decrease") || query.includes("remove") || query.includes("reduce") || query.includes("subtract")) {
-          quantity = -quantity;
-        }
-
-        response.message = `Updating cart quantity for "${matchedProduct.title}" by ${quantity} unit(s).`;
-        response.actions.push({
-          type: "CHANGE_CART_QTY",
-          payload: { productId: matchedProduct.id, quantity }
-        });
-        return response;
-      }
+    if (/\b(show|view|open)\b.*\b(cart|basket)\b/.test(query)) {
+      response.message = "Here is your cart.";
+      response.actions.push({ type: "SHOW_CART", payload: {} });
+      return response;
     }
 
     if (query.includes("address") || query.includes("deliver") || query.includes("ship to") || query.includes("street")) {
@@ -390,12 +368,12 @@ function generateOfflineResponse(
       return response;
     }
 
-    if (query.includes("checkout") || query.includes("pay") || query.includes("complete purchase") || query.includes("order")) {
+    if (/^(please )?(checkout|check out|pay( now| for (my |the )?cart)?|complete (my )?purchase|place (my |the )?order)\b/.test(query)) {
       if (cart.length === 0) {
         response.message = "Your cart is currently empty! Please search the catalog and add some products before checking out.";
         return response;
       }
-      response.message = "Initiating secure wallet checkout! I am placing your order using your virtual bank balance in offline mode.";
+      response.message = "Review the order total before paying with demo store credit.";
       response.actions.push({
         type: "CHECKOUT",
         payload: {}
@@ -404,7 +382,7 @@ function generateOfflineResponse(
     }
 
     if (query.includes("search") || query.includes("find") || query.includes("look for") || query.includes("show me") || query.includes("catalog")) {
-      const searchTerms = query.replace(/(search for|find|look for|show me|products|items|product|item)/g, "").trim();
+      const searchTerms = query.replace(/\b(search(?: for)?|find|look for|show me|products?|items?|catalog)\b/g, "").trim();
       response.message = `Searching the catalog for "${searchTerms || 'all'}"...`;
       response.actions.push({
         type: "SEARCH_PRODUCTS",
@@ -462,8 +440,8 @@ To activate general questions, add GEMINI_API_KEY to your .env.local file and re
     }
 
     if (query.includes("delete") || query.includes("unlist") || query.includes("remove")) {
-      const matchedProduct = products.find(p => 
-        query.includes(p.title.toLowerCase()) || 
+      const matchedProduct = products.find(p =>
+        query.includes(p.title.toLowerCase()) ||
         query.includes(p.id.toLowerCase())
       );
 
@@ -496,8 +474,8 @@ To activate general questions, add GEMINI_API_KEY to your .env.local file and re
     }
 
     if (query.includes("modify") || query.includes("edit") || query.includes("update")) {
-      const matchedProduct = products.find(p => 
-        query.includes(p.title.toLowerCase()) || 
+      const matchedProduct = products.find(p =>
+        query.includes(p.title.toLowerCase()) ||
         query.includes(p.id.toLowerCase())
       );
 
@@ -556,7 +534,7 @@ To activate general questions, add GEMINI_API_KEY to your .env.local file and re
       let totalRev = 0;
       const myProducts = products.filter(p => p.sellerId === currentUser.id);
       const sellerProductIds = new Set(myProducts.map(p => p.id));
-      
+
       myProducts.forEach(p => {
         totalUnits += p.unitsSold || 0;
         totalRev += p.totalRevenue || 0;
@@ -576,6 +554,7 @@ To activate general questions, add GEMINI_API_KEY to your .env.local file and re
       }[] = [];
 
       (orders || []).forEach((order: any) => {
+        if (order.status === "refunded") return;
         order.items.forEach((item: any) => {
           if (sellerProductIds.has(item.productId)) {
             salesEntries.push({
@@ -595,7 +574,7 @@ To activate general questions, add GEMINI_API_KEY to your .env.local file and re
 
       let historyDetailsText = "";
       if (salesEntries.length > 0) {
-        historyDetailsText = `\n\n📝 **Recent Sales & Transaction History (By Date)**:\n` + 
+        historyDetailsText = `\n\n📝 **Recent Sales & Transaction History (By Date)**:\n` +
           salesEntries.slice(0, 8).map((entry, idx) => {
             const formattedDate = new Date(entry.date).toLocaleDateString(undefined, {
               year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -638,9 +617,9 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
   if (currentRole === 'admin') {
     // 4.1 Delete User
     if ((query.includes("delete") || query.includes("remove") || query.includes("terminate")) && (query.includes("user") || query.includes("account") || query.includes("member") || query.includes("profile"))) {
-      const matchedUser = users.find(u => 
-        query.includes(u.username.toLowerCase()) || 
-        query.includes(u.name.toLowerCase()) || 
+      const matchedUser = users.find(u =>
+        query.includes(u.username.toLowerCase()) ||
+        query.includes(u.name.toLowerCase()) ||
         query.includes(u.id.toLowerCase())
       );
       if (matchedUser) {
@@ -655,9 +634,9 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
 
     // 4.2 Modify User Profile (names, store names, balance)
     if (query.includes("rename") || query.includes("modify user") || query.includes("update user") || query.includes("change user") || query.includes("store name") || query.includes("set balance") || query.includes("modify buyer") || query.includes("modify seller")) {
-      const matchedUser = users.find(u => 
-        query.includes(u.username.toLowerCase()) || 
-        query.includes(u.name.toLowerCase()) || 
+      const matchedUser = users.find(u =>
+        query.includes(u.username.toLowerCase()) ||
+        query.includes(u.name.toLowerCase()) ||
         query.includes(u.id.toLowerCase())
       );
       if (matchedUser) {
@@ -704,8 +683,8 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
 
     // 4.3 Reset Password
     if (query.includes("password") || query.includes("reset") || query.includes("credential")) {
-      const matchedUser = users.find(u => 
-        query.includes(u.username.toLowerCase()) || 
+      const matchedUser = users.find(u =>
+        query.includes(u.username.toLowerCase()) ||
         query.includes(u.id.toLowerCase())
       );
 
@@ -727,14 +706,14 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
 
     // 4.4 Toggle Status / Approval
     if (query.includes("disable") || query.includes("enable") || query.includes("approve") || query.includes("approval") || query.includes("block user") || query.includes("unblock user") || query.includes("status")) {
-      const matchedUser = users.find(u => 
-        query.includes(u.username.toLowerCase()) || 
+      const matchedUser = users.find(u =>
+        query.includes(u.username.toLowerCase()) ||
         query.includes(u.id.toLowerCase())
       );
 
       if (matchedUser) {
         const nextStatus = (query.includes("disable") || query.includes("block")) ? "disabled" : "active";
-        const actionText = (query.includes("approve") || query.includes("approval")) 
+        const actionText = (query.includes("approve") || query.includes("approval"))
           ? `Approved and activated registration profile for @${matchedUser.username}`
           : `Setting user profile status of "${matchedUser.username}" to "${nextStatus.toUpperCase()}"`;
         response.message = `[Administrative Control] ${actionText}.`;
@@ -748,8 +727,8 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
 
     // 4.5 Block/Delete Product
     if (query.includes("block product") || query.includes("delete product") || query.includes("remove product") || query.includes("unlist product")) {
-      const matchedProduct = products.find(p => 
-        query.includes(p.title.toLowerCase()) || 
+      const matchedProduct = products.find(p =>
+        query.includes(p.title.toLowerCase()) ||
         query.includes(p.id.toLowerCase())
       );
 
@@ -765,8 +744,8 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
 
     // 4.6 Modify Product Details (name, price, stock, description etc)
     if (query.includes("modify product") || query.includes("update product") || query.includes("edit product") || query.includes("change product")) {
-      const matchedProduct = products.find(p => 
-        query.includes(p.title.toLowerCase()) || 
+      const matchedProduct = products.find(p =>
+        query.includes(p.title.toLowerCase()) ||
         query.includes(p.id.toLowerCase())
       );
       if (matchedProduct) {
@@ -813,10 +792,10 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
 
     // 4.7 Open Store Inventory / Detailed Dossier
     if (query.includes("open") || query.includes("view") || query.includes("show") || query.includes("inspect") || query.includes("inventory") || query.includes("dossier")) {
-      const matchedSeller = users.find(u => 
+      const matchedSeller = users.find(u =>
         u.role === 'seller' && (
-          query.includes(u.username.toLowerCase()) || 
-          query.includes(u.name.toLowerCase()) || 
+          query.includes(u.username.toLowerCase()) ||
+          query.includes(u.name.toLowerCase()) ||
           (u.storeName && query.includes(u.storeName.toLowerCase())) ||
           query.includes(u.id.toLowerCase())
         )
@@ -830,10 +809,10 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
         return response;
       }
 
-      const matchedBuyer = users.find(u => 
+      const matchedBuyer = users.find(u =>
         u.role === 'buyer' && (
-          query.includes(u.username.toLowerCase()) || 
-          query.includes(u.name.toLowerCase()) || 
+          query.includes(u.username.toLowerCase()) ||
+          query.includes(u.name.toLowerCase()) ||
           query.includes(u.id.toLowerCase())
         )
       );
@@ -887,7 +866,7 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
     if (query.includes("sales") || query.includes("revenue") || query.includes("statistics") || query.includes("stats") || query.includes("earning") || query.includes("profit") || query.includes("profits") || query.includes("history") || query.includes("order") || query.includes("buying history") || query.includes("transaction") || query.includes("date") || query.includes("ledger")) {
       let totalUnits = 0;
       let totalRev = 0;
-      
+
       products.forEach(p => {
         totalUnits += p.unitsSold || 0;
         totalRev += p.totalRevenue || 0;
@@ -938,6 +917,7 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
       }[] = [];
 
       (orders || []).forEach((order: any) => {
+        if (order.status === "refunded") return;
         order.items.forEach((item: any) => {
           salesEntries.push({
             buyerName: order.buyerName,
@@ -953,7 +933,7 @@ To enable open-ended answers, add GEMINI_API_KEY to your .env.local file and res
 
       let historyDetailsText = "";
       if (salesEntries.length > 0) {
-        historyDetailsText = `\n\n📝 **Marketplace Master Transaction History**:\n` + 
+        historyDetailsText = `\n\n📝 **Marketplace Master Transaction History**:\n` +
           salesEntries.slice(0, 8).map((entry, idx) => {
             const formattedDate = new Date(entry.date).toLocaleDateString(undefined, {
               year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -1008,6 +988,7 @@ app.get("/api/health", (_req, res) => {
   const engine = geminiApiKey ? "gemini" : envValue("QWEN_API_KEY") ? "qwen" : "offline";
   res.json({
     status: "ok",
+    app: "nexus-marketplace",
     ai: engine === "offline" ? "offline" : "online",
     engine,
     search: Boolean(envValue("TAVILY_API_KEY"))
@@ -1019,8 +1000,9 @@ app.post("/api/chat", async (req, res) => {
   try {
     const { messages, currentUser, products, cart, users, orders } = req.body;
 
-    if (!messages || !Array.isArray(messages)) {
-      return res.status(400).json({ error: "Missing or invalid 'messages' array in request body." });
+    if (!Array.isArray(messages) || !messages.length || messages.some(m => typeof m?.content !== 'string') ||
+        !Array.isArray(products) || !Array.isArray(cart)) {
+      return res.status(400).json({ error: "Invalid messages, products or cart." });
     }
 
     const safeCurrentUser = publicUser(currentUser);
@@ -1090,25 +1072,25 @@ Make sure that every action has its payload with appropriate, accurate fields. I
         console.log("Nexus AI Core: Processing user request with Qwen LLM...");
         let completionText = await callQwen(systemInstruction, messages, qwenKey);
         let parsedResult = parseAssistantJson(completionText);
-        
+
         // Check if Qwen decided to execute a web search
         const searchAction = parsedResult.actions?.find((a: any) => a.type === "WEB_SEARCH");
         if (searchAction && searchAction.payload?.query) {
           const queryToSearch = searchAction.payload.query;
           const searchResultsText = await searchTavily(queryToSearch);
-          
+
           // Formulate search injection prompt
           const searchContextMessage = {
             role: "user",
             content: `[SYSTEM CONTEXT: Live Web Search Results for "${queryToSearch}" using Tavily:\n\n${searchResultsText}\n\nPlease formulate your final conversational response based on these search results. Ensure you output standard JSON matching the target schema. Set actions array to [] (unless performing other marketplace operations).]`
           };
-          
+
           const expandedMessages = [...messages, searchContextMessage];
           console.log(`[Qwen Search Grounding] Re-querying Qwen with Tavily search results...`);
           completionText = await callQwen(systemInstruction, expandedMessages, qwenKey);
           parsedResult = parseAssistantJson(completionText);
         }
-        
+
         return res.json({
           message: parsedResult.message,
           actions: parsedResult.actions.filter((action) => action.type !== "WEB_SEARCH"),
@@ -1177,7 +1159,7 @@ Make sure that every action has its payload with appropriate, accurate fields. I
 
 // Vite Middleware integration for SPA serving
 const startServer = async () => {
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV !== "production" && !process.argv.includes("--production")) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1185,14 +1167,14 @@ const startServer = async () => {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    const distPath = path.join(process.cwd(), 'dist', 'client');
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  app.listen(PORT, "127.0.0.1", () => {
     console.log(`Server running on port ${PORT}`);
   });
 };

@@ -127,7 +127,7 @@ export default function SalesChart({ points, title }: SalesChartProps) {
   const width = 720;
   const height = 280;
   const padLeft = 58;
-  const padRight = 16;
+  const padRight = 30;
   const padTop = 18;
   const padBottom = 36;
   const plotWidth = width - padLeft - padRight;
@@ -135,7 +135,7 @@ export default function SalesChart({ points, title }: SalesChartProps) {
 
   const maxRevenue = Math.max(...points.map((point) => point.revenue), 0);
   const { ticks, upperLimit } = niceScale(maxRevenue);
-  const ink = dark ? '#F3EDE4' : '#1A1A1A';
+  const ink = dark ? '#ffab82' : '#b63e1c';
   const grid = dark ? 'rgba(243,237,228,0.12)' : 'rgba(26,26,26,0.08)';
   const mute = dark ? '#A3988C' : '#8A8178';
 
@@ -152,7 +152,7 @@ export default function SalesChart({ points, title }: SalesChartProps) {
   const area = coords.length > 0
     ? `${line} L ${coords[coords.length - 1].x.toFixed(2)} ${baseline} L ${coords[0].x.toFixed(2)} ${baseline} Z`
     : '';
-  const active = hovered ?? coords.length - 1;
+  const active = Math.min(hovered ?? coords.length - 1, coords.length - 1);
   const activePoint = points[active];
 
   return (
@@ -164,8 +164,8 @@ export default function SalesChart({ points, title }: SalesChartProps) {
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Sales chart">
           <defs>
             <linearGradient id="sales-area" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={dark ? '#E7D7C3' : '#8C7355'} stopOpacity={dark ? 0.35 : 0.28} />
-              <stop offset="100%" stopColor={dark ? '#E7D7C3' : '#8C7355'} stopOpacity="0" />
+              <stop offset="0%" stopColor={dark ? '#E7D7C3' : '#ed8141'} stopOpacity={dark ? 0.35 : 0.28} />
+              <stop offset="100%" stopColor={dark ? '#E7D7C3' : '#ed8141'} stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -174,7 +174,7 @@ export default function SalesChart({ points, title }: SalesChartProps) {
             return (
               <g key={tick}>
                 <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke={grid} strokeWidth="1" />
-                <text x={padLeft - 10} y={y + 3} textAnchor="end" fill={mute} fontSize="11" fontFamily="Space Mono, ui-monospace, monospace">
+                <text x={padLeft - 10} y={y + 3} textAnchor="end" fill={mute} fontSize="11" fontFamily="Segoe UI, sans-serif">
                   ${tick >= 1000 ? `${Math.round(tick / 100) / 10}k`.replace('.0k', 'k') : tick}
                 </text>
               </g>
@@ -191,7 +191,7 @@ export default function SalesChart({ points, title }: SalesChartProps) {
             return (
               <g key={`${points[index].label}-${index}`}>
                 {showLabel && (
-                  <text x={point.x} y={height - 10} textAnchor="middle" fill={mute} fontSize="11" fontFamily="Space Mono, ui-monospace, monospace">
+                  <text x={point.x} y={height - 10} textAnchor="middle" fill={mute} fontSize="11" fontFamily="Segoe UI, sans-serif">
                     {points[index].label}
                   </text>
                 )}

@@ -14,7 +14,7 @@ const INITIAL_USERS: User[] = [
     role: 'admin',
     status: 'active',
     name: 'Built-in Administrator',
-    email: 'admin@marketplace.com',
+    email: 'admin@nexus.example',
     createdAt: '2026-01-01T00:00:00.000Z'
   },
   {
@@ -24,7 +24,7 @@ const INITIAL_USERS: User[] = [
     role: 'seller',
     status: 'active',
     name: 'Alpha Electronics & Gear',
-    email: 'sales@alphagear.com',
+    email: 'sales@alpha.example',
     storeName: 'Alpha Tech & Gear',
     createdAt: '2026-01-10T12:00:00.000Z'
   },
@@ -35,7 +35,7 @@ const INITIAL_USERS: User[] = [
     role: 'seller',
     status: 'active',
     name: 'Nordic Designs Co.',
-    email: 'info@nordicliving.com',
+    email: 'info@nordic.example',
     storeName: 'Nordic Minimalist Living',
     createdAt: '2026-02-15T09:30:00.000Z'
   },
@@ -72,7 +72,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Minimalist Leather Watch',
     description: 'An elegant timepiece featuring a polished silver casing, a clean minimalist dial, and a genuine tan leather strap.',
     price: 349.99,
-    imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-1.webp',
     category: 'Electronics',
     stock: 12,
     unitsSold: 42,
@@ -86,7 +86,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Wireless Headphones',
     description: 'High-fidelity over-ear headphones with advanced active noise cancellation, rich deep bass, and comfortable leather cushions.',
     price: 199.50,
-    imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-2.webp',
     category: 'Audio & Acoustics',
     stock: 18,
     unitsSold: 64,
@@ -100,7 +100,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Ergonomic Oak Desk',
     description: 'A premium minimalist desk constructed from solid natural oak with sturdy steel legs and a clean, built-in drawer.',
     price: 449.00,
-    imageUrl: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-3.webp',
     category: 'Home & Office',
     stock: 5,
     unitsSold: 12,
@@ -114,7 +114,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Sport Running Shoes',
     description: 'Lightweight, breathable athletic sneakers featuring responsive cushion soles and advanced performance mesh fabric.',
     price: 89.95,
-    imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-4.webp',
     category: 'Fashion & Apparel',
     stock: 35,
     unitsSold: 108,
@@ -128,7 +128,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Glass Teapot',
     description: 'A heat-resistant borosilicate glass teapot complete with a removable stainless steel infuser and an elegant bamboo lid.',
     price: 38.00,
-    imageUrl: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-5.webp',
     category: 'Home & Office',
     stock: 22,
     unitsSold: 145,
@@ -142,7 +142,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Luxury Towel Set',
     description: 'Premium spa-quality towels loomed from organic cotton and natural bamboo fibers. Naturally quick-drying and extra soft.',
     price: 54.00,
-    imageUrl: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-6.webp',
     category: 'Home & Office',
     stock: 45,
     unitsSold: 58,
@@ -156,7 +156,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Mechanical Keyboard',
     description: 'A compact professional keyboard equipped with tactile brown switches, warm amber backlight, and a premium walnut wood frame.',
     price: 159.00,
-    imageUrl: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-7.webp',
     category: 'Electronics',
     stock: 14,
     unitsSold: 35,
@@ -170,7 +170,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Leather Backpack',
     description: 'A timeless, rugged backpack handcrafted from vegetable-tanned full-grain leather, featuring a padded laptop slot.',
     price: 210.00,
-    imageUrl: 'https://images.unsplash.com/photo-1547949003-9792a18a2601?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-8.webp',
     category: 'Travel & Carry',
     stock: 9,
     unitsSold: 28,
@@ -184,7 +184,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Decorative Hourglass',
     description: 'A beautiful hand-blown glass hourglass filled with fine white sand. Measures exactly thirty minutes.',
     price: 75.00,
-    imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-9.webp',
     category: 'Aesthetic Crafts',
     stock: 16,
     unitsSold: 41,
@@ -198,7 +198,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Ceramic Pour-Over Set',
     description: 'A premium matte ceramic coffee dripper and matching glass server, designed for brewing rich hand-poured coffee.',
     price: 65.00,
-    imageUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-10.webp',
     category: 'Aesthetic Crafts',
     stock: 24,
     unitsSold: 88,
@@ -212,7 +212,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Portable Speaker',
     description: 'A compact wireless speaker housed in custom walnut wood. Delivers room-filling acoustic sound with 20 hours of battery life.',
     price: 129.00,
-    imageUrl: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-11.webp',
     category: 'Audio & Acoustics',
     stock: 15,
     unitsSold: 52,
@@ -226,7 +226,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Leather Card Wallet',
     description: 'An ultra-slim, minimalist cardholder hand-stitched from vegetable-tanned leather with four convenient slots.',
     price: 49.00,
-    imageUrl: 'https://images.unsplash.com/photo-1590483736148-3c1a5e71bc34?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-12.webp',
     category: 'Fashion & Apparel',
     stock: 50,
     unitsSold: 120,
@@ -240,7 +240,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Classic Fountain Pen',
     description: 'A luxury fountain pen styled with a modern carbon-fiber finish, an ink converter, and a medium titanium-plated nib.',
     price: 89.00,
-    imageUrl: 'https://images.unsplash.com/photo-1569003339405-ea396a5a8a90?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-13.webp',
     category: 'Aesthetic Crafts',
     stock: 20,
     unitsSold: 34,
@@ -254,7 +254,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Canvas Duffle Bag',
     description: 'A spacious, water-resistant weekend duffle built from heavy cotton canvas and reinforced with leather shoulder straps.',
     price: 135.00,
-    imageUrl: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-14.webp',
     category: 'Travel & Carry',
     stock: 11,
     unitsSold: 47,
@@ -268,7 +268,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Knit Wool Blanket',
     description: 'A super cozy, thick-knit throw blanket handmade from 100% natural, hypoallergenic chunky Merino wool.',
     price: 145.00,
-    imageUrl: 'https://images.unsplash.com/photo-1580301762395-21ce84d00bc6?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-15.webp',
     category: 'Aesthetic Crafts',
     stock: 12,
     unitsSold: 14,
@@ -282,7 +282,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Stone Incense Burner',
     description: 'A modern incense holder carved from solid textured travertine stone. Includes a matching brass tray.',
     price: 52.00,
-    imageUrl: 'https://images.unsplash.com/photo-1602872030219-cbf046a6f196?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-16.webp',
     category: 'Aesthetic Crafts',
     stock: 18,
     unitsSold: 30,
@@ -296,7 +296,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Aluminum Suitcase',
     description: 'A premium hardshell carry-on suitcase made from aerospace-grade aluminum. Features quiet 360 spinner wheels and dual locks.',
     price: 295.00,
-    imageUrl: 'https://images.unsplash.com/photo-1565026057447-bc90a3dceb87?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-17.webp',
     category: 'Travel & Carry',
     stock: 8,
     unitsSold: 21,
@@ -310,7 +310,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Ceramic Cup Set',
     description: 'A pair of hand-thrown stoneware coffee cups, finished with a beautiful textured matte dark glaze.',
     price: 36.00,
-    imageUrl: 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-18.webp',
     category: 'Home & Office',
     stock: 30,
     unitsSold: 45,
@@ -324,7 +324,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Laptop Desk Riser',
     description: 'A sleek, heavy-duty laptop stand crafted from a single piece of anodized aluminum with secure silicone pads.',
     price: 49.00,
-    imageUrl: 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-19.webp',
     category: 'Home & Office',
     stock: 15,
     unitsSold: 28,
@@ -338,7 +338,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Desk Kinetic Toy',
     description: 'A beautifully polished kinetic balance pendulum engineered from aluminum and brass to create hypnotic desk motion.',
     price: 95.00,
-    imageUrl: 'https://images.unsplash.com/photo-1509343256512-d77a5cb3791b?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-20.webp',
     category: 'Home & Office',
     stock: 15,
     unitsSold: 12,
@@ -352,7 +352,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Walnut Headphone Stand',
     description: 'An elegantly curved headphone holder crafted from real American walnut wood with a secure metal base.',
     price: 49.00,
-    imageUrl: 'https://images.unsplash.com/photo-1583394838336-acd977736f90?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-21.webp',
     category: 'Audio & Acoustics',
     stock: 22,
     unitsSold: 30,
@@ -366,7 +366,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Scented Stone Candle',
     description: 'A fragrant hand-poured soy wax candle with notes of cedar and amber, housed in a reusable carved travertine jar.',
     price: 34.00,
-    imageUrl: 'https://images.unsplash.com/photo-1603006905003-be475563bc59?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-22.webp',
     category: 'Home & Office',
     stock: 50,
     unitsSold: 65,
@@ -380,7 +380,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Leather Passport Holder',
     description: 'A premium leather travel wallet with slots for a passport, boarding pass, credit cards, and cash.',
     price: 65.05,
-    imageUrl: 'https://images.unsplash.com/photo-1627123424574-724758594e93?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-23.webp',
     category: 'Travel & Carry',
     stock: 12,
     unitsSold: 18,
@@ -394,7 +394,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Glass Flower Vase',
     description: 'A beautiful hand-blown glass vase featuring organic amber swirl patterns that catch daylight elegantly.',
     price: 78.00,
-    imageUrl: 'https://images.unsplash.com/photo-1578500494198-246f612d3b3d?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-24.webp',
     category: 'Aesthetic Crafts',
     stock: 8,
     unitsSold: 9,
@@ -408,7 +408,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Silk Sleep Mask',
     description: 'An ultra-soft, light-blocking eye mask knitted from 100% natural pure Mulberry silk to support deep sleep.',
     price: 24.50,
-    imageUrl: 'https://images.unsplash.com/photo-1511556532299-8f662fc26c06?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-25.webp',
     category: 'Fashion & Apparel',
     stock: 40,
     unitsSold: 92,
@@ -422,7 +422,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Mechanical Numeric Pad',
     description: 'A professional retro numeric keypad with mechanical keycaps and hot-swappable tactile switches.',
     price: 72.00,
-    imageUrl: 'https://images.unsplash.com/photo-1595225476474-87563907a212?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-26.webp',
     category: 'Electronics',
     stock: 20,
     unitsSold: 14,
@@ -436,7 +436,7 @@ const INITIAL_PRODUCTS: Product[] = [
     title: 'Japanese Craft Shears',
     description: 'Traditional black carbon steel scissors, hand-forged by Japanese artisans with a razor-sharp edge.',
     price: 45.00,
-    imageUrl: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=600&auto=format&fit=crop&q=80',
+    imageUrl: '/catalog/p-27.webp',
     category: 'Aesthetic Crafts',
     stock: 18,
     unitsSold: 22,
@@ -458,14 +458,14 @@ const INITIAL_ORDERS: Order[] = [
         title: 'Minimalist Leather Watch',
         price: 349.99,
         quantity: 1,
-        imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=75'
+        imageUrl: '/catalog/p-1.webp'
       },
       {
         productId: 'p-4',
         title: 'Sport Running Shoes',
         price: 89.95,
         quantity: 2,
-        imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&auto=format&fit=crop&q=75'
+        imageUrl: '/catalog/p-4.webp'
       }
     ],
     totalAmount: 529.89,
@@ -482,14 +482,14 @@ const INITIAL_ORDERS: Order[] = [
         title: 'Wireless Headphones',
         price: 199.50,
         quantity: 1,
-        imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=75'
+        imageUrl: '/catalog/p-2.webp'
       },
       {
         productId: 'p-5',
         title: 'Glass Teapot',
         price: 38.00,
         quantity: 1,
-        imageUrl: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=600&auto=format&fit=crop&q=75'
+        imageUrl: '/catalog/p-5.webp'
       }
     ],
     totalAmount: 237.50,
@@ -506,7 +506,7 @@ const INITIAL_ORDERS: Order[] = [
         title: 'Ergonomic Oak Desk',
         price: 449.00,
         quantity: 1,
-        imageUrl: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=600&auto=format&fit=crop&q=80'
+        imageUrl: '/catalog/p-3.webp'
       }
     ],
     totalAmount: 449.00,
@@ -578,6 +578,53 @@ function buildSeedCatalog() {
 
   ordersList.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   return { products, ordersList };
+}
+
+// Upgrade only original demo photos. Keep account data and seller-edited images intact.
+const originalPhotos = [
+  'photo-1523275335684-37898b6baf30',
+  'photo-1505740420928-5e560c06d30e',
+  'photo-1513694203232-719a280e022f',
+  'photo-1542291026-7eec264c27ff',
+  'photo-1576092768241-dec231879fc3',
+  'photo-1584622650111-993a426fbf0a',
+  'photo-1587829741301-dc798b83add3',
+  'photo-1547949003-9792a18a2601',
+  'photo-1618005182384-a83a8bd57fbe',
+  'photo-1495474472287-4d71bcdd2085',
+  'photo-1608043152269-423dbba4e7e1',
+  'photo-1590483736148-3c1a5e71bc34',
+  'photo-1569003339405-ea396a5a8a90',
+  'photo-1553062407-98eeb64c6a62',
+  'photo-1580301762395-21ce84d00bc6',
+  'photo-1602872030219-cbf046a6f196',
+  'photo-1565026057447-bc90a3dceb87',
+  'photo-1514228742587-6b1558fcca3d',
+  'photo-1527443224154-c4a3942d3acf',
+  'photo-1509343256512-d77a5cb3791b',
+  'photo-1583394838336-acd977736f90',
+  'photo-1603006905003-be475563bc59',
+  'photo-1627123424574-724758594e93',
+  'photo-1578500494198-246f612d3b3d',
+  'photo-1511556532299-8f662fc26c06',
+  'photo-1595225476474-87563907a212',
+  'photo-1596461404969-9ae70f2830c1'
+];
+
+function upgradePhotos() {
+  if (localStorage.getItem('eb_catalog_art') === '1') return;
+  const update = (id: string, url: string) => {
+    const photo = originalPhotos[Number(id.slice(2)) - 1];
+    return photo && url?.startsWith('https://images.unsplash.com/' + photo + '?')
+      ? '/catalog/' + id + '.webp' : url;
+  };
+  const products: Product[] = JSON.parse(localStorage.getItem('eb_products')!);
+  const orders: Order[] = JSON.parse(localStorage.getItem('eb_orders')!);
+  products.forEach(p => p.imageUrl = update(p.id, p.imageUrl));
+  orders.forEach(o => o.items.forEach(i => i.imageUrl = update(i.productId, i.imageUrl)));
+  localStorage.setItem('eb_products', JSON.stringify(products));
+  localStorage.setItem('eb_orders', JSON.stringify(orders));
+  localStorage.setItem('eb_catalog_art', '1');
 }
 
 export function initializeStorage() {
@@ -684,6 +731,7 @@ export function initializeStorage() {
     localStorage.setItem('eb_activities', JSON.stringify(activitiesList));
   }
 
+  upgradePhotos();
   localStorage.setItem('eb_seed_version', SEED_VERSION);
 }
 
@@ -796,9 +844,52 @@ export const StorageService = {
 
   setCurrentUser(user: User | null) {
     if (user) {
-      localStorage.setItem('eb_current_user', JSON.stringify(user));
+      localStorage.setItem('eb_current_user', JSON.stringify({ id: user.id }));
     } else {
       localStorage.removeItem('eb_current_user');
+    }
+    notifyStorageChange();
+  },
+
+  getSaved(userId: string): string[] {
+    return JSON.parse(localStorage.getItem('eb_saved_' + userId) || '[]');
+  },
+
+  saveSaved(userId: string, ids: string[]) {
+    localStorage.setItem('eb_saved_' + userId, JSON.stringify(ids));
+    notifyStorageChange();
+  },
+
+  // Stage one complete transaction before notifying React. Restore prior keys on quota errors.
+  commitPurchase(buyer: User, products: Product[], orders: Order[], order: Order, refunded: boolean) {
+    const activities = this.getActivities();
+    activities.unshift({
+      id: 'act-' + crypto.randomUUID(), userId: buyer.id, userName: buyer.name, userRole: 'buyer',
+      action: refunded ? 'Refund' : 'Purchase',
+      details: order.items.map(i => i.quantity + ' × ' + i.title).join(', ') +
+        ' · $' + order.totalAmount.toFixed(2) + ' · ' + order.paymentMethod,
+      timestamp: new Date().toISOString()
+    });
+    const changes: Record<string, string | null> = {
+      eb_orders: JSON.stringify(orders), eb_products: JSON.stringify(products),
+      eb_users: JSON.stringify(this.getUsers().map(u => u.id === buyer.id ? buyer : u)),
+      eb_activities: JSON.stringify(activities)
+    };
+    if (!refunded) changes['eb_cart_' + buyer.id] = null;
+    const backup: [string, string | null][] = [];
+    try {
+      for (const [key, value] of Object.entries(changes)) {
+        const previous = localStorage.getItem(key);
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+        backup.push([key, previous]);
+      }
+    } catch {
+      for (const [key, value] of backup.reverse()) {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      }
+      throw new Error('Cannot save this order. Please free up browser storage and try again.');
     }
     notifyStorageChange();
   },

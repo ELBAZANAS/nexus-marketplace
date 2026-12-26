@@ -1,7 +1,9 @@
+import { imageFallback } from './Catalog';
 import React, { useState, useEffect, useRef } from 'react';
-import { Bot, Sparkles, Send, X, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Sparkles, Send, X, CheckCircle2, AlertCircle } from 'lucide-react';
 import { StorageService } from '../lib/storage';
-import { User, Product, CartItem, Order, OrderItem } from '../types';
+import { checkout, matchesProduct } from '../lib/commerce';
+import { User, Product } from '../types';
 
 interface AIAgentChatProps {
   currentUser: User | null;
@@ -29,7 +31,7 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
   const [isLoading, setIsLoading] = useState(false);
   const [apiMode, setApiMode] = useState<'online' | 'offline' | 'error' | null>(null);
   const [aiEngine, setAiEngine] = useState<'qwen' | 'gemini' | 'offline' | 'error' | null>(null);
-  
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Sync with cart drawer state changes to dynamically shift positions and avoid collision
@@ -105,14 +107,14 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
   const getSuggestions = () => {
     if (!currentUser) {
       return [
-        "Search for watches",
-        "List all crafts",
-        "What products are in high stock?"
+        "Find watch",
+        "Find crafts",
+        "Find audio"
       ];
     }
     if (currentUser.role === 'buyer') {
       return [
-        "Find high-fidelity headphones",
+        "Find headphones",
         "Add the Minimalist Leather Watch to my cart",
         "Increase watch quantity by 2",
         "Set delivery address to 456 Walnut Avenue",
@@ -151,12 +153,8 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           const q = (action.payload?.query || '').toLowerCase();
           // Dispatch custom event to trigger filter update on the main buyer panel in real-time
           window.dispatchEvent(new CustomEvent('nexus-search', { detail: { query: action.payload?.query } }));
-          
-          const found = allProducts.filter(p => 
-            p.title.toLowerCase().includes(q) || 
-            p.description.toLowerCase().includes(q) ||
-            p.category.toLowerCase().includes(q)
-          );
+
+          const found = allProducts.filter(p => matchesProduct(p, q));
           return {
             success: true,
             details: `Searched for "${action.payload?.query}" and found ${found.length} matching products.`,
@@ -179,7 +177,8 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           if (!currentUser || currentUser.role !== 'buyer') {
             return { success: false, details: "Only buyers can add items to cart." };
           }
-          const prodId = action.payload?.productId;
+          const prodId = action.payload?.productId?.trim();
+          if (!prodId) throw new Error('Please specify a product.');
           const targetProd = allProducts.find(p => p.id === prodId || p.title.toLowerCase().includes((prodId || '').toLowerCase()));
           if (!targetProd) {
             return { success: false, details: `Could not find product matching "${prodId}".` };
@@ -189,8 +188,11 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           }
           const cart = StorageService.getCart(currentUser.id);
           const idx = cart.findIndex(item => item.productId === targetProd.id);
-          const qtyToAdd = Number(action.payload?.quantity) || 1;
-          
+          const requested = Number(action.payload?.quantity ?? 1);
+          if (!Number.isSafeInteger(requested) || requested < 1) throw new Error('Invalid quantity.');
+          const qtyToAdd = Math.min(requested, targetProd.stock - (cart[idx]?.quantity ?? 0));
+          if (qtyToAdd <= 0) throw new Error('All available stock is already in the cart.');
+
           if (idx !== -1) {
             const nextQty = cart[idx].quantity + qtyToAdd;
             if (nextQty > targetProd.stock) {
@@ -202,7 +204,7 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
             cart.push({ productId: targetProd.id, quantity: Math.min(qtyToAdd, targetProd.stock) });
           }
           StorageService.saveCart(currentUser.id, cart);
-          
+
           // Trigger cart drawer open in real-time
           window.dispatchEvent(new CustomEvent('nexus-cart-drawer', { detail: { open: true } }));
           onRefreshUser();
@@ -217,7 +219,8 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           if (!currentUser || currentUser.role !== 'buyer') {
             return { success: false, details: "Only buyers can manage cart quantities." };
           }
-          const prodId = action.payload?.productId;
+          const prodId = action.payload?.productId?.trim();
+          if (!prodId) throw new Error('Please specify a product.');
           const targetProd = allProducts.find(p => p.id === prodId || p.title.toLowerCase().includes((prodId || '').toLowerCase()));
           if (!targetProd) {
             return { success: false, details: `Could not find product matching "${prodId}".` };
@@ -229,7 +232,7 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           }
 
           const adjustQty = Number(action.payload?.quantity);
-          if (isNaN(adjustQty)) {
+          if (!Number.isSafeInteger(adjustQty)) {
             return { success: false, details: "Invalid quantity specified." };
           }
 
@@ -269,100 +272,22 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           };
         }
 
+        case 'SHOW_CART':
+          window.dispatchEvent(new CustomEvent('nexus-cart-drawer', { detail: { open: true } }));
+          return { success: true, details: 'Cart opened.' };
+
         case 'CHECKOUT': {
           if (!currentUser || currentUser.role !== 'buyer') {
             return { success: false, details: "Only buyers can checkout items." };
           }
-          const cart = StorageService.getCart(currentUser.id);
-          if (cart.length === 0) {
-            return { success: false, details: "Your cart is currently empty." };
+          const basket = StorageService.getCart(currentUser.id);
+          const total = basket.reduce((sum, line) =>
+            sum + (allProducts.find(p => p.id === line.productId)?.price ?? 0) * line.quantity, 0);
+          if (!basket.length || !confirm('Place a demo order for $' + total.toFixed(2) + ' using store credit?')) {
+            return { success: false, details: 'No order placed.' };
           }
-
-          // Calculate subtotal
-          let subtotal = 0;
-          for (const item of cart) {
-            const p = allProducts.find(prod => prod.id === item.productId);
-            if (!p) continue;
-            subtotal += p.price * item.quantity;
-          }
-
-          // Verify balance
-          const myProfileIndex = allUsers.findIndex(u => u.id === currentUser.id);
-          if (myProfileIndex === -1) {
-            return { success: false, details: "Account re-authentication failed." };
-          }
-          const userBalance = allUsers[myProfileIndex].balance ?? 0;
-          if (userBalance < subtotal) {
-            return {
-              success: false,
-              details: `Insufficient balance. Total order cost is $${subtotal.toFixed(2)}, but you only have $${userBalance.toFixed(2)} available. Please add virtual funds.`
-            };
-          }
-
-          // Verify stock
-          for (const item of cart) {
-            const prod = allProducts.find(p => p.id === item.productId);
-            if (!prod || prod.stock < item.quantity) {
-              return { success: false, details: `Checkout cancelled: "${prod?.title || 'Unknown Item'}" has insufficient stock.` };
-            }
-          }
-
-          // Deduct stocks & update balances
-          const orderItems: OrderItem[] = [];
-          for (const item of cart) {
-            const prodIdx = allProducts.findIndex(p => p.id === item.productId);
-            if (prodIdx !== -1) {
-              const p = allProducts[prodIdx];
-              allProducts[prodIdx].stock -= item.quantity;
-              allProducts[prodIdx].unitsSold += item.quantity;
-              allProducts[prodIdx].totalRevenue += p.price * item.quantity;
-
-              orderItems.push({
-                productId: p.id,
-                title: p.title,
-                price: p.price,
-                quantity: item.quantity,
-                imageUrl: p.imageUrl
-              });
-            }
-          }
-
-          // Deduct from buyer
-          allUsers[myProfileIndex].balance = userBalance - subtotal;
-          StorageService.saveUsers(allUsers);
-          StorageService.saveProducts(allProducts);
-
-          // Add Order
-          const newOrder: Order = {
-            id: `ord-ai-${Math.floor(1000 + Math.random() * 9000)}`,
-            buyerId: currentUser.id,
-            buyerName: currentUser.name,
-            date: new Date().toISOString(),
-            items: orderItems,
-            totalAmount: subtotal,
-            paymentMethod: 'Store credit'
-          };
-          StorageService.addOrder(newOrder);
-
-          // Log activities
-          orderItems.forEach(item => {
-            StorageService.logActivity(
-              currentUser.id,
-              currentUser.name,
-              'buyer',
-              'Purchase',
-              `Purchased ${item.quantity}x "${item.title}" for a total of $${(item.price * item.quantity).toFixed(2)} via AI Chat Agent.`
-            );
-          });
-
-          // Clear Cart
-          StorageService.clearCart(currentUser.id);
-          onRefreshUser();
-
-          return {
-            success: true,
-            details: `Checkout completed successfully! Purchased ${orderItems.length} items for a total of $${subtotal.toFixed(2)}.`
-          };
+          const order = checkout(currentUser.id, 'balance', basket, allProducts);
+          return { success: true, details: 'Order placed for $' + order.totalAmount.toFixed(2) + '.' };
         }
 
         case 'LIST_PRODUCT': {
@@ -370,7 +295,7 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
             return { success: false, details: "Only sellers can publish products." };
           }
           const { title, description, price, stock, category } = action.payload;
-          if (!title || price === undefined || stock === undefined) {
+          if (!title?.trim() || !Number.isFinite(Number(price)) || Number(price) <= 0 || !Number.isSafeInteger(Number(stock)) || Number(stock) < 0) {
             return { success: false, details: "Failed to list product: Title, Price, and Stock are required fields." };
           }
 
@@ -381,7 +306,7 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
             title,
             description: description || "Listed via Nexus AI Assistant.",
             price: Number(price) || 0,
-            imageUrl: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80",
+            imageUrl: "/placeholder.svg",
             category: category || "General",
             stock: Number(stock) || 0,
             unitsSold: 0,
@@ -410,7 +335,8 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
         }
 
         case 'DELETE_PRODUCT': {
-          const prodId = action.payload?.productId;
+          const prodId = action.payload?.productId?.trim();
+          if (!prodId) throw new Error('Please specify a product.');
           const match = allProducts.find(p => p.id === prodId || p.title.toLowerCase().includes((prodId || '').toLowerCase()));
           if (!match) {
             return { success: false, details: `Could not locate product matching "${prodId}".` };
@@ -447,9 +373,10 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           if (!currentUser || currentUser.role !== 'seller') {
             return { success: false, details: "Only sellers can modify descriptions." };
           }
-          const prodId = action.payload?.productId;
+          const prodId = action.payload?.productId?.trim();
+          if (!prodId) throw new Error('Please specify a product.');
           const desc = action.payload?.description || '';
-          
+
           const match = allProducts.find(p => p.id === prodId || p.title.toLowerCase().includes((prodId || '').toLowerCase()));
           if (!match) {
             return { success: false, details: `Could not locate product matching "${prodId}".` };
@@ -460,7 +387,7 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
 
           match.description = desc;
           StorageService.updateProduct(match);
-          
+
           StorageService.logActivity(
             currentUser.id,
             currentUser.name,
@@ -483,7 +410,8 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           if (!currentUser || (currentUser.role !== 'seller' && currentUser.role !== 'admin')) {
             return { success: false, details: "Only sellers and administrators can modify product details." };
           }
-          const prodId = action.payload?.productId;
+          const prodId = action.payload?.productId?.trim();
+          if (!prodId) throw new Error('Please specify a product.');
           const match = allProducts.find(p => p.id === prodId || p.title.toLowerCase().includes((prodId || '').toLowerCase()));
           if (!match) {
             return { success: false, details: `Could not locate product matching "${prodId}".` };
@@ -515,6 +443,9 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
             changes.push("category");
           }
 
+          if (!Number.isFinite(match.price) || match.price <= 0 || !Number.isSafeInteger(match.stock) || match.stock < 0) {
+            throw new Error('Invalid price or stock.');
+          }
           if (changes.length === 0) {
             return { success: false, details: "No product modifications specified." };
           }
@@ -768,7 +699,7 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
 
   const handleSendMessage = async (textToSend: string) => {
     const trimmed = textToSend.trim();
-    if (!trimmed) return;
+    if (!trimmed || isLoading) return;
 
     setInput('');
     setIsLoading(true);
@@ -789,7 +720,17 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
       const users = currentUser?.role === 'admin'
         ? StorageService.getUsers().map(({ password, bankCards, ...account }) => account)
         : [];
-      const orders = StorageService.getOrders();
+      // Send just the current role's order lines. Never send uploaded photos.
+      const owned = new Set(products.filter(p => p.sellerId === currentUser?.id).map(p => p.id));
+      const orders = StorageService.getOrders().flatMap(order => {
+        if (!currentUser || (currentUser.role === 'buyer' && order.buyerId !== currentUser.id)) return [];
+        const items = order.items
+          .filter(item => currentUser.role !== 'seller' || owned.has(item.productId))
+          .map(({ imageUrl, ...item }) => item);
+        if (!items.length) return [];
+        const { deliveryAddress, ...summary } = order;
+        return [{ ...summary, items, totalAmount: items.reduce((sum, i) => sum + i.price * i.quantity, 0) }];
+      }).slice(0, 40);
 
       const chatHistory = messages
         .filter(m => !m.id.startsWith('welcome'))
@@ -811,7 +752,7 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           currentUser: currentUser
             ? (({ password, bankCards, ...account }) => account)(currentUser)
             : null,
-          products,
+          products: products.map(({ imageUrl, ...p }) => p),
           cart,
           users,
           orders
@@ -823,13 +764,15 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
       }
 
       const data = await response.json();
+      const session = StorageService.getCurrentUser();
+      if (session?.id !== currentUser?.id || (session && session.status !== 'active')) return;
       if (data.mode) {
         setApiMode(data.mode);
       }
       if (data.engine) {
         setAiEngine(data.engine);
       }
-      
+
       const assistantMsgContent = data.message || "I completed your query, but could not determine a response.";
       const actions = data.actions || [];
 
@@ -839,6 +782,12 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
 
       for (const act of actions) {
         if (!act || act.type === 'WEB_SEARCH') continue;
+        if (['DELETE_PRODUCT', 'DELETE_USER', 'RESET_PASSWORD', 'CHANGE_USER_STATUS'].includes(act.type) &&
+            !confirm('Confirm ' + act.type.toLowerCase().replaceAll('_', ' ') + ' for ' +
+              (act.payload?.userId || act.payload?.productId || 'this record') + '?')) {
+          results.push({ type: act.type, details: 'Cancelled.', success: false });
+          continue;
+        }
         const res = executeLocalAction(act);
         results.push({
           type: act.type,
@@ -886,41 +835,47 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
     ]);
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsOpen(false); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [isOpen]);
   return (
-    <div className={`fixed bottom-6 z-50 flex flex-col items-end transition-all duration-300 ease-in-out ${isCartOpen ? 'right-6 md:right-[472px]' : 'right-6'}`}>
+    <>
       {/* Floating Chat Window Panel */}
-      {isOpen && (
-        <div className="w-[380px] sm:w-[420px] h-[550px] bg-[#FAF9F6] dark:bg-neutral-900 border-2 border-neutral-900 shadow-[8px_8px_0px_0px_rgba(26,26,26,1)] flex flex-col mb-4 overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-200">
-          
+      {isOpen && !isCartOpen && (
+        <div className="fixed top-[min(130px,20dvh)] right-4 z-50 w-[min(420px,calc(100vw-32px))] h-[min(550px,calc(80dvh-15px))] rounded-2xl bg-[#FAF9F6] dark:bg-neutral-900 border border-neutral-300 shadow-sm flex flex-col mb-4 overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-200">
+
           {/* Header Bar */}
           <div className="bg-neutral-900 text-[#FAF9F6] px-4 py-3 flex flex-col gap-1.5 border-b border-neutral-800">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-neutral-100 animate-pulse" />
-                <span className="font-serif font-black uppercase text-xs tracking-wider">NEXUS AI COMPANION</span>
-                <span className="bg-neutral-800 border border-neutral-700 text-[8px] font-mono font-bold px-1 py-0.5 rounded text-neutral-400">
+                <span className="font-sans font-semibold uppercase text-xs tracking-wider">Ask Nexus</span>
+                <span className="bg-neutral-800 border border-neutral-700 text-[10px] font-mono font-bold px-1 py-0.5 rounded text-neutral-500">
                   {currentUser?.role?.toUpperCase() || 'GUEST'}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <button 
+                <button
                   onClick={clearChat}
-                  className="text-[9px] font-mono bg-neutral-800 hover:bg-neutral-700 text-neutral-400 px-1.5 py-0.5 border border-neutral-700 uppercase"
+                  className="text-[11px] font-mono bg-neutral-800 hover:bg-neutral-700 text-neutral-500 px-1.5 py-0.5 border border-neutral-700 uppercase"
                   title="Reset conversation"
                 >
                   Clear
                 </button>
-                <button 
-                  onClick={() => setIsOpen(false)}
-                  className="text-neutral-400 hover:text-white transition-colors"
+                <button
+                  aria-label="Close assistant" onClick={() => setIsOpen(false)}
+                  className="text-neutral-500 hover:text-white transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
-            
+
             {/* Connection Mode Indicator */}
-            <div className="flex items-center gap-1.5 pt-1.5 border-t border-neutral-800/80 text-[9px] font-mono text-neutral-400 select-none">
+            <div className="flex items-center gap-1.5 pt-1.5 border-t border-neutral-800/80 text-[11px] font-mono text-neutral-500 select-none">
               <span className={`w-1.5 h-1.5 rounded-full ${
                 apiMode === 'online' ? 'bg-emerald-500 animate-pulse' :
                 apiMode === 'offline' ? 'bg-amber-500' :
@@ -941,41 +896,41 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           {/* Messages Feed Area */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#EAE6DF]/15 dark:bg-neutral-950/40 custom-scrollbar">
             {messages.map((msg) => (
-              <div 
-                key={msg.id} 
+              <div
+                key={msg.id}
                 className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
               >
-                <div 
-                  className={`max-w-[85%] px-3 py-2.5 rounded-none border-2 text-xs leading-relaxed ${
+                <div
+                  className={`max-w-[85%] px-3 py-2.5 rounded-xl border-2 text-xs leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-neutral-900 text-white border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.15)]'
-                      : 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border-neutral-900 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.1)]'
+                      ? 'bg-neutral-900 text-white border-neutral-900 shadow-sm'
+                      : 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border-neutral-900 shadow-sm'
                   }`}
                 >
                   {/* Speaker Label */}
-                  <span className="text-[8px] font-mono block mb-1 opacity-50 uppercase tracking-widest">
+                  <span className="text-[10px] font-mono block mb-1 opacity-50 uppercase tracking-wide">
                     {msg.role === 'user' ? currentUser?.username || 'You' : 'NEXUS_AI'}
                   </span>
-                  
+
                   {/* Message content */}
                   <p className="whitespace-pre-wrap font-sans font-medium">{msg.content}</p>
 
                   {/* Structured Search Results in Chat */}
                   {msg.productsList && msg.productsList.length > 0 && (
                     <div className="mt-3 border-t border-dashed border-neutral-300 pt-2.5 space-y-2">
-                      <span className="text-[9px] font-mono font-bold uppercase text-neutral-400 tracking-wider">Found Items:</span>
+                      <span className="text-[11px] font-mono font-bold uppercase text-neutral-500 tracking-wider">Found Items:</span>
                       <div className="grid grid-cols-1 gap-1.5 max-h-[160px] overflow-y-auto">
                         {msg.productsList.slice(0, 3).map((prod) => (
-                          <div key={prod.id} className="flex gap-2 p-1.5 bg-[#FAF9F6] border border-neutral-900/60 rounded-none items-center">
-                            <img src={prod.imageUrl} alt={prod.title} className="w-8 h-8 object-cover border border-neutral-900" referrerPolicy="no-referrer" />
+                          <div key={prod.id} className="flex gap-2 p-1.5 bg-[#FAF9F6] border border-neutral-900/60 rounded-xl items-center">
+                            <img onError={imageFallback} src={prod.imageUrl} alt={prod.title} className="w-8 h-8 object-cover border border-neutral-900" referrerPolicy="no-referrer" />
                             <div className="flex-1 min-w-0">
-                              <p className="text-[10px] font-bold truncate text-neutral-950">{prod.title}</p>
-                              <p className="text-[9px] font-mono text-neutral-600">${prod.price.toFixed(2)} • Stock: {prod.stock}</p>
+                              <p className="text-[12px] font-bold truncate text-neutral-950">{prod.title}</p>
+                              <p className="text-[11px] font-mono text-neutral-600">${prod.price.toFixed(2)} • Stock: {prod.stock}</p>
                             </div>
                             {currentUser?.role === 'buyer' && prod.stock > 0 && (
                               <button
                                 onClick={() => handleSendMessage(`Add ${prod.title} to my cart`)}
-                                className="bg-neutral-900 text-[#FAF9F6] text-[8px] font-mono font-bold px-1.5 py-1 uppercase"
+                                className="bg-neutral-900 text-[#FAF9F6] text-[10px] font-mono font-bold px-1.5 py-1 uppercase"
                               >
                                 Buy
                               </button>
@@ -990,11 +945,11 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
                   {msg.actionsPerformed && msg.actionsPerformed.length > 0 && (
                     <div className="mt-2.5 border-t border-dashed border-neutral-300 pt-2 space-y-1">
                       {msg.actionsPerformed.map((act, idx) => (
-                        <div 
-                          key={idx} 
+                        <div
+                          key={idx}
                           className={`flex items-center gap-1.5 text-[9.5px] font-mono font-bold px-1.5 py-1 ${
-                            act.success 
-                              ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900' 
+                            act.success
+                              ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900'
                               : 'bg-rose-50 dark:bg-rose-950/20 text-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-900'
                           }`}
                         >
@@ -1009,20 +964,20 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
                     </div>
                   )}
                 </div>
-                <span className="text-[8px] text-neutral-400 font-mono mt-1 px-1">{msg.timestamp}</span>
+                <span className="text-[10px] text-neutral-500 font-mono mt-1 px-1">{msg.timestamp}</span>
               </div>
             ))}
 
             {/* Typing Indicator */}
             {isLoading && (
               <div className="flex flex-col items-start">
-                <div className="bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border-2 border-neutral-900 px-3 py-2.5 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.1)] flex items-center gap-2">
+                <div className="bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 border border-neutral-300 px-3 py-2.5 shadow-sm flex items-center gap-2">
                   <div className="flex gap-1">
                     <div className="w-1.5 h-1.5 bg-neutral-900 dark:bg-white rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
                     <div className="w-1.5 h-1.5 bg-neutral-900 dark:bg-white rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
                     <div className="w-1.5 h-1.5 bg-neutral-900 dark:bg-white rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                   </div>
-                  <span className="text-[9px] font-mono uppercase tracking-widest opacity-50">thinking...</span>
+                  <span className="text-[11px] font-mono uppercase tracking-wide opacity-50">thinking...</span>
                 </div>
               </div>
             )}
@@ -1030,12 +985,12 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           </div>
 
           {/* Quick suggestions area */}
-          <div className="p-2.5 bg-[#FAF9F6] dark:bg-[#1A1816] border-t-2 border-neutral-900 flex gap-2 overflow-x-auto custom-scrollbar-horizontal select-none py-3">
+          <div className="p-2.5 bg-[#FAF9F6] dark:bg-[#1A1816] border-t border-neutral-300 flex gap-2 overflow-x-auto custom-scrollbar-horizontal select-none py-3">
             {getSuggestions().map((suggestion, idx) => (
               <button
                 key={idx}
                 onClick={() => handleSendMessage(suggestion)}
-                className="flex-shrink-0 text-[10px] font-mono font-bold border border-neutral-900 bg-white dark:bg-neutral-800 hover:bg-neutral-900 hover:text-[#FAF9F6] dark:hover:bg-neutral-100 dark:hover:text-neutral-900 text-neutral-900 dark:text-neutral-100 px-3 py-1.5 transition-all rounded-none uppercase tracking-wider cursor-pointer shadow-[2px_2px_0px_0px_rgba(26,26,26,1)] dark:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] truncate max-w-[220px]"
+                className="flex-shrink-0 text-[12px] font-mono font-bold border border-neutral-900 bg-white dark:bg-neutral-800 hover:bg-neutral-900 hover:text-[#FAF9F6] dark:hover:bg-neutral-100 dark:hover:text-neutral-900 text-neutral-900 dark:text-neutral-100 px-3 py-1.5 transition-all rounded-xl uppercase tracking-wider cursor-pointer shadow-sm dark:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] truncate max-w-[220px]"
                 title={suggestion}
               >
                 {suggestion.length > 25 ? suggestion.slice(0, 25) + '...' : suggestion}
@@ -1044,24 +999,24 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
           </div>
 
           {/* Input text form bar */}
-          <form 
+          <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSendMessage(input);
             }}
             className="p-3 bg-neutral-900 flex gap-2 border-t border-neutral-800"
           >
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask the AI Companion to do something..."
-              className="flex-1 bg-neutral-800 text-white font-sans text-xs px-3 py-2 rounded-none border border-neutral-700 focus:outline-none focus:border-neutral-500"
+              className="flex-1 bg-neutral-800 text-white font-sans text-xs px-3 py-2 rounded-xl border border-neutral-700 focus:outline-none focus:border-neutral-500"
             />
-            <button 
+            <button
               type="submit"
               disabled={isLoading || !input.trim()}
-              className="bg-white hover:bg-neutral-100 text-neutral-900 font-mono text-[10px] font-bold uppercase tracking-wider px-3.5 py-2 flex items-center gap-1.5 rounded-none disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+              className="bg-white hover:bg-neutral-100 text-neutral-900 font-mono text-[12px] font-bold uppercase tracking-wider px-3.5 py-2 flex items-center gap-1.5 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed transition-all"
             >
               <Send className="w-3 h-3" />
               <span>Send</span>
@@ -1074,12 +1029,11 @@ export default function AIAgentChat({ currentUser, onRefreshUser }: AIAgentChatP
       {/* Floating Sparkles Toggle button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="bg-neutral-900 text-[#FAF9F6] border-2 border-neutral-900 p-3.5 hover:bg-neutral-800 transition-all shadow-[4px_4px_0px_0px_rgba(26,26,26,1)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_0px_rgba(26,26,26,1)] active:translate-x-0 active:translate-y-0 flex items-center gap-2 rounded-none group"
+        className="chat-launch" title="Ask Nexus" aria-label="Nexus assistant" aria-expanded={isOpen}
       >
-        <Sparkles className="w-5 h-5 group-hover:animate-pulse" />
-        <span className="font-serif font-black text-xs uppercase tracking-widest">NEXUS AI</span>
-        {isOpen ? <X className="w-3.5 h-3.5 ml-1" /> : <Bot className="w-3.5 h-3.5 ml-1" />}
+        {isOpen ? <X size={20} /> : <Sparkles size={20} />}
+        <span>{isOpen ? 'Close' : 'Ask Nexus'}</span>
       </button>
-    </div>
+    </>
   );
 }

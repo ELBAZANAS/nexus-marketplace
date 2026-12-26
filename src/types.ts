@@ -64,6 +64,7 @@ export interface Order {
   items: OrderItem[];
   totalAmount: number;
   paymentMethod: string;
+  deliveryAddress?: string;
   status?: 'paid' | 'refunded';
   refundedAt?: string;
 }
