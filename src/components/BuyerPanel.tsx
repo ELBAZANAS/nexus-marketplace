@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 
 interface BuyerPanelProps {
+  resetCount:number;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   savedOnly: boolean;
@@ -43,7 +44,7 @@ export default function BuyerPanel({
   addFundsTriggerCount,
   onSignInPrompt,
   activeTab,
-  onNavigateToTab, searchQuery, setSearchQuery, savedOnly, setSavedOnly
+  resetCount, onNavigateToTab, searchQuery, setSearchQuery, savedOnly, setSavedOnly
 }: BuyerPanelProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
@@ -447,9 +448,9 @@ export default function BuyerPanel({
   return (
     <div id="buyer-panel-root" className="shop-width text-neutral-900">
       {activeTab === 'catalog' ? (
-        <Catalog products={products} category={selectedCategory} query={searchQuery}
+        <Catalog key={resetCount} products={products} category={selectedCategory} query={searchQuery}
           onCategory={category => { setSelectedCategory(category); window.scrollTo(0, 0); }}
-          saved={saved} userId={currentUser?.id || 'guest'} savedOnly={savedOnly}
+          saved={saved} onSave={ids => StorageService.saveSaved(currentUser?.id || 'guest', ids)} savedOnly={savedOnly}
           reset={() => { setSelectedCategory('All'); setSearchQuery(''); setSavedOnly(false); window.scrollTo(0, 0); }}
           onDetails={setSelectedProduct} onAdd={handleAddToCart} />
       ) : (

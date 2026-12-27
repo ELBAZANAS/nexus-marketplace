@@ -3,10 +3,7 @@ import { StorageService as db } from './storage';
 
 export const cents = (amount: number) => Math.round(amount * 100);
 
-export function matchesProduct(p: Product, query: string) {
-  const text = [p.title, p.description, p.sellerName, p.category].join(' ').toLowerCase();
-  return query.toLowerCase().trim().split(/\s+/).every(term => text.includes(term));
-}
+export { matchesProduct } from './search';
 
 export function mergeCart(existing: CartItem[], incoming: CartItem[], products: Product[]) {
   const quantities = new Map<string, number>();

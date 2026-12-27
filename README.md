@@ -1,71 +1,82 @@
 # Nexus Marketplace
 
-Explore both sides of a purchase in one browser. Nexus is a local marketplace demo for learning how a storefront, inventory, order history and seller approvals fit together. Buy an item with demo credit, check the seller’s sales chart, then refund the order and see the stock return.
+Nexus is a responsive storefront for a shop that takes pickup orders. Customers can explore a collection, compare up to three products and reserve available stock. Staff see the same orders at the counter, mark them ready and confirm collection. Payment happens in person.
 
-![Nexus storefront with the featured collection, search, filters and product grid](docs/storefront.png)
+![Travel collection with interactive product markers and a searchable catalog](docs/travel.png)
 
-[Mobile storefront](docs/mobile.png) · [Night mode](docs/night.png) · [Seller dashboard](docs/seller.png) · [Admin dashboard](docs/admin.png)
+[Product comparison](docs/compare.png) · [Mobile storefront](docs/mobile.png) · [Night mode](docs/night.png) · [Mobile pickup queue](docs/queue-mobile.png)
 
-## Run locally
+## Start a pickup shop
 
-Use Node.js 22.12+ or Node.js 24 and npm. From the project folder, run
+Install Node.js 24 and npm. In the repository root, run the following commands for a new local store. Replace the example usernames with names for your staff. Each staff command displays a generated password once. Save it in a password manager.
 
 ```sh
 npm ci
-npm run dev
+npm run build
+npm run staff -- studio manager
+npm run staff -- counter operator
+npm run shop
 ```
 
-Open [localhost:3000](http://localhost:3000). No API key is required. The server listens on the local loopback interface. Keep using the same hostname and port to see your saved data.
+Open [localhost:3100](http://localhost:3100). Sign in as a manager and add products under **Inventory**. For a trial with 27 sample products, run `npm run sample` before starting the server with an empty catalog. Use a separate database for trials.
 
-For a production build, stop the development server and run
+On subsequent visits, just run `npm run shop`. Rebuild after changing the source. The website listens on the loopback interface. Serving only the static files will leave out the order API.
+
+## From browsing to collection
+
+1. **Browse as a guest.** Follow a product marker, swipe between collections, filter by price or stock, and compare items side by side. Motion respects the device’s reduced motion preference.
+2. **Request pickup.** Create a buyer account in a separate browser profile. Add items to the cart and request pickup. The server checks prices and reserves stock in one database transaction. Retrying the same request with its original key avoids duplicate orders.
+3. **Prepare the order.** An operator or manager marks the order ready. Buyers can check their own status. Active pages refresh periodically. Cancelling an eligible order returns its stock once.
+4. **Complete the sale.** Take payment separately and mark the order collected. Only collected orders count toward sales. CSV exports reflect the filtered records loaded in the dashboard.
+
+![Staff dashboard with pickup requests, sales totals and order controls](docs/operations.png)
+
+Managers also maintain listings, review low stock and inspect the latest 100 activity entries. Order views include open orders and up to 500 recent closed orders. Keep separate accounting records for complete financial reporting.
+
+## Configuration and recovery
+
+Set these environment variables in the shell that runs the shop and its maintenance commands. Keep the same database path for every command.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXUS_STORE` | Display name, defaults to Nexus |
+| `NEXUS_PICKUP` | Pickup address, opening times or contact instructions |
+| `NEXUS_DB` | SQLite file, defaults to `.nexus-data/store.sqlite` |
+| `PORT` | Local port, defaults to 3100 |
+| `NEXUS_HTTPS` | Set to `1` behind an HTTPS reverse proxy to require secure cookies |
+
+- Check readiness at [the health endpoint](http://localhost:3100/api/health).
+- Run `node dist/shop.cjs reset USERNAME` to generate a replacement password or `node dist/shop.cjs revoke USERNAME` to invalidate credentials. Both end existing sessions for that account.
+- Run `npm run backup` to write a checked SQLite snapshot without active sessions under `.nexus-data/backups`. Protect the snapshot like the live database and keep encrypted copies off the server.
+- To restore, stop the shop, preserve the current database and its sidecar files, then copy the verified snapshot to a **new** writable filename. Point `NEXUS_DB` at that copy, restart and check accounts, inventory and orders before resuming service. Review credential changes made since the snapshot.
+
+## Privacy and deployment boundaries
+
+The shop stores accounts, salted password hashes, session records, orders, inventory and activity in SQLite. Sessions use HttpOnly cookies. Carts and saved items use tab session storage. External product image URLs can send browser requests to the image host. Restrict access to the database, logs, backups and exported CSV files. The sample catalog and collection photography are AI-generated.
+
+This version targets one store on a single Node server with persistent local storage. It does not process cards, calculate taxes, ship goods or reconcile payments. Before accepting public traffic, configure TLS, review proxy and rate-limit settings, test expected load and recovery, and establish monitoring, privacy and retention procedures. Arrange security review and any required commercial permission before launch.
+
+## Separate marketplace demo
+
+Run `npm run dev` for development or `npm start` after building. Open [localhost:3000](http://localhost:3000). Use **Sign in** to try Buyer, Seller and Admin, or use the [sample accounts](DEMO-ACCOUNTS.txt). Try a simulated checkout, refund, seller approval and sales review.
+
+[Demo storefront](docs/storefront.png) · [Seller dashboard](docs/seller.png) · [Admin dashboard](docs/admin.png)
+
+Use fictional information only. The demo keeps accounts, **plain-text demo passwords**, simulated payment details, orders and activity in browser local storage. Use one tab for purchases. Clearing site data resets the demo. Keep the demo private and separate from shop traffic.
+
+**Ask Nexus** supports basic offline commands such as “find headphones”. For optional external responses, copy `.env.example` to `.env.local`, set `GEMINI_API_KEY` or `QWEN_API_KEY` and restart the demo. `TAVILY_API_KEY` enables web search. Configured providers may receive conversation text, catalog information, account and order context or search queries. Keep keys and sensitive data out of chat. The pickup shop does not expose the demo assistant.
+
+## Verification
 
 ```sh
+npm run lint
+npm test
 npm run build
-npm start
+npm run test:browser
 ```
 
-On Windows, `Launch.ps1` can open the built app in your default browser. It reuses an existing Nexus server when available. Run `npm run build` again after changing the source.
-
-## Try the demo
-
-Select **Sign in** and choose **Buyer**, **Seller** or **Admin** for one-click access to the default accounts. To explore the second store or buyer, enter one of the other sample logins.
-
-| Role | Username | Demo password |
-| --- | --- | --- |
-| Buyer | `alex_buyer` | `password123` |
-| Buyer | `jane_shopper` | `password123` |
-| Seller | `alpha_seller` | `password123` |
-| Seller | `nordic_living` | `password123` |
-| Admin | `admin` | `admin123` |
-
-1. **Shop as a guest.** Search by product, seller or category. Sort by price, newest or best sellers. Use the heart to save an item and the plus button to add it to your cart. Both lists merge into the next buyer account you sign into.
-2. **Check out as a buyer.** Choose store credit or the simulated card. Open your profile using the initial in the header to add credit or refund an order. Refunds restore inventory and go back to the original payment method.
-3. **Review the sale.** Sign out and choose Seller. Filter sales by product and period, or open Inventory to edit stock. New sellers must be approved before they can sign in.
-4. **Manage the marketplace.** Sign in as Admin to approve registrations, inspect orders, compare store revenue and review the activity log.
-
-## Optional assistant
-
-**Ask Nexus** supports local commands such as “find headphones”, “add wireless headphones to my cart” and “show my cart”. The offline matcher understands a limited set of phrases. Review the action result after each request.
-
-For model-generated responses, copy `.env.example` to `.env.local`, set `GEMINI_API_KEY` and restart the server. `QWEN_API_KEY` is an alternative when Gemini is unset. `TAVILY_API_KEY` enables optional web searches. Keep these files and keys private.
-
-## Privacy and limitations
-
-- This is a single-browser teaching demo. Accounts, **plain-text demo passwords**, carts, saved items, orders and activity are kept in local storage. Anyone with access to the browser can inspect or modify them. Use fictional details only.
-- There are no real payments, deliveries or bank integrations. The saved-card form retains the last four digits, name, expiry and provider. Use generated demo numbers only.
-- The 27 sample photos and collection banner are AI-generated assets bundled with the app. Remote images added by sellers contact the specified host. Browser storage is limited, so use small images.
-- Chat sends messages and marketplace context to the local server. If you enable external services, the configured providers can receive conversation text, catalog details and role-specific account or order data. Search queries may go to Tavily. Keep personal information, passwords and keys out of chat.
-- Use one tab at a time for purchases. Browser storage does not provide multi-user locking. Clearing site data erases local changes. The sample order history is fixed, so recent periods may have no sales.
-
-## Checks
-
-| Command | Purpose |
-| --- | --- |
-| `npm run lint` | Type-check the client and server |
-| `npm test` | Check carts, checkout, refunds, stale data, storage rollback and catalog upgrades |
-| `npm run build` | Compile the client into `dist/client` and the server into `dist/server.cjs` |
-| `npm run clean` | Remove build output |
+The browser suite needs Chrome and a free local port (4398 by default, configurable with `NEXUS_TEST_PORT`). It creates an isolated test database and checks storefront controls, concurrent reservations, staff permissions, CSV export, backup integrity and credential revocation. Set `NEXUS_SCREENSHOTS=1` to refresh the shop screenshots using sample data.
 
 ## License
 
-© 2026 [ELBAZANAS](https://github.com/ELBAZANAS/nexus-marketplace). Noncommercial use with attribution. See [LICENSE](LICENSE) for the current terms and [the original notice](LICENSE.original) for the initial release. Third-party dependencies retain their own licenses.
+© 2026 [ELBAZANAS](https://github.com/ELBAZANAS/nexus-marketplace). Noncommercial use with attribution. Revenue-generating business use requires separate prior written permission. See the [license](LICENSE) and [original notice](LICENSE.original). Third-party dependencies retain their own licenses.

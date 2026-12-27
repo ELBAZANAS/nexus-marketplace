@@ -1,3 +1,4 @@
+import compression from 'compression';
 import express from "express";
 import path from "path";
 import { GoogleGenAI, Type } from "@google/genai";
@@ -8,6 +9,7 @@ dotenv.config();
 dotenv.config({ path: ".env.local", override: true });
 
 const app = express();
+app.use(compression());
 app.use(express.json({ limit: "2mb" }));
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -1168,6 +1170,7 @@ const startServer = async () => {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist', 'client');
+    app.use('/assets', express.static(path.join(distPath, 'assets'), {immutable: true, maxAge: '1y'}));
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));

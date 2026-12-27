@@ -37,7 +37,7 @@
 .collection {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
   min-height: clamp(285px, 26vw, 354px); padding: 28px 5%; border-radius: 20px; margin-bottom: 24px;
-  background: #ffc18d url('/catalog/collection.webp') center 45% / cover no-repeat; color: #241f19;
+  color: #241f19;
 }
 .eyebrow { gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: 2.3px; text-transform: uppercase; }
 .eyebrow span { background: currentColor; width: 27px; height: 1px; }

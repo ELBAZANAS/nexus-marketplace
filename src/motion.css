@@ -1,0 +1,469 @@
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    transform: scale(1.045);
+  }
+}
+@keyframes sweep {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(15px);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.7);
+  }
+  58% {
+    transform: scale(1.23);
+  }
+}
+@keyframes ring {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+@keyframes side-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.loading-site {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  font-size: 2rem;
+  font-weight: bold;
+}
+.collection {
+  position: relative;
+  overflow: hidden;
+  background: #e5d5c3;
+  isolation: isolate;
+  container-type: size;
+  height: clamp(310px, 28vw, 392px);
+  padding: 0;
+}
+.scene {
+  position: absolute;
+  width: max(100cqw, 300cqh);
+  aspect-ratio: 3;
+  left: 55%;
+  top: 50%;
+  transform: translate(-55%, -50%);
+}
+.scene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: photo-in 0.7s ease-out;
+}
+.scene-copy,
+.scene-controls {
+  margin-left: 5%;
+}
+.scene-copy {
+  z-index: 1;
+  pointer-events: none;
+}
+.scene-copy button {
+  pointer-events: auto;
+}
+.scene-copy h1 {
+  font-size: clamp(40px, 4.4vw, 64px);
+  animation: sweep 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.scene-copy .ink-button {
+  animation: arrive 0.5s 0.18s backwards;
+}
+.scene-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 2;
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.scene-controls button,
+.pin {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.scene-controls button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #20150866;
+}
+.scene-controls button:hover {
+  color: white;
+  background: #201e1b;
+}
+.scene-controls div {
+  width: 66px;
+  height: 2px;
+  background: #20150844;
+}
+.scene-controls i {
+  display: block;
+  width: 33.333%;
+  height: 100%;
+  background: #201508;
+  transition: transform 0.5s;
+}
+.pin {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  margin: -16px;
+  background: #fffdf4ec;
+  box-shadow: 0 2px 10px #21150833;
+  animation: pop 0.55s 0.35s backwards;
+}
+.pin::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 100%;
+  border: 1px solid white;
+  animation: ring 1.9s 0.6s 2 both;
+  pointer-events: none;
+}
+.pin span {
+  position: absolute;
+  bottom: 125%;
+  right: -20px;
+  font-size: 13px;
+  white-space: nowrap;
+  font-weight: 600;
+  background: #fffdf7;
+  padding: 10px 14px;
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: 0.2s;
+}
+.pin:hover,
+.pin:focus-visible {
+  z-index: 2;
+}
+.pin:hover span,
+.pin:focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+.product-grid article {
+  animation: arrive 0.5s cubic-bezier(0.16, 0.85, 0.25, 1) backwards;
+}
+.product-photo img {
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.product-photo:hover img {
+  transform: scale(1.075);
+}
+.ink-button svg,
+.quick-add,
+.categories button,
+.favorite {
+  transition:
+    transform 0.25s,
+    background 0.25s,
+    color 0.25s;
+}
+.ink-button:hover svg {
+  transform: translateX(3px);
+}
+.quick-add:hover {
+  transform: rotate(90deg);
+}
+.favorite[aria-pressed='true'] svg,
+.cart-count {
+  animation: pop 0.45s;
+}
+.compare-pick {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  border-radius: 24px;
+  background: #fffefaef;
+  color: #25231f;
+  padding: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: 0.25s;
+}
+.compare-pick[aria-pressed='true'],
+article:hover .compare-pick,
+.compare-pick:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+.compare-pick[aria-pressed='true'] {
+  color: white;
+  background: #28241e;
+}
+.compare-pick:disabled {
+  visibility: hidden;
+}
+.compare-bar {
+  position: fixed;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 22px;
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  padding: 9px 18px;
+  gap: 9px;
+  font-size: 14px;
+  color: white;
+  background: #242321;
+  border-radius: 44px;
+  white-space: nowrap;
+  box-shadow: 0 7px 32px #0003;
+  animation: arrive 0.35s;
+}
+.compare-bar img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.compare-bar button:disabled {
+  color: #e0dbd2;
+}
+.compare-columns {
+  display: flex;
+  gap: 18px;
+  overflow: auto;
+}
+.compare-columns section {
+  min-width: 180px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.compare-columns h3 {
+  font-size: 18px;
+  font-weight: 650;
+  min-height: 54px;
+}
+.compare-columns img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.compare-columns p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.refinements {
+  display: flex;
+  gap: 14px;
+  align-items: end;
+  flex-wrap: wrap;
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 18px;
+  background: var(--tint);
+  animation: arrive 0.3s;
+}
+.refinements label {
+  flex: 1;
+  min-width: 130px;
+  font-size: 13px;
+}
+.refinements input,
+.refinements select,
+.refinements button {
+  display: block;
+  background: var(--paper);
+  border-radius: 10px;
+  margin-top: 6px;
+  padding: 10px;
+  width: 100%;
+  font-size: 14px;
+}
+.refinements button {
+  width: auto;
+  padding-inline: 21px;
+  background: var(--ink);
+  color: var(--paper);
+}
+dialog.overlay {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(460px, 95vw);
+  max-height: 92dvh;
+  border-radius: 22px;
+  color: var(--ink);
+  background: var(--paper);
+  animation: arrive 0.3s;
+}
+dialog.wide {
+  width: min(850px, 95vw);
+}
+dialog.overlay::backdrop {
+  background: #16110b88;
+  backdrop-filter: blur(5px);
+  animation: fade 0.22s;
+}
+dialog.overlay > div {
+  padding: 24px;
+}
+.overlay-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.overlay-heading h2 {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.6px;
+}
+.overlay-heading button {
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+[role='dialog'] {
+  animation: fade 0.22s;
+}
+[role='dialog'] > div,
+#seller-panel-root,
+#admin-panel-root {
+  animation: arrive 0.36s;
+}
+[role='dialog'][aria-label='Shopping cart'] > div {
+  animation: side-in 0.36s cubic-bezier(0.15, 0.7, 0.2, 1);
+}
+[aria-label='Sales chart'] .sales-line {
+  stroke-dasharray: 1;
+  animation: draw 1s ease-out;
+}
+@media (hover: none), (max-width: 800px) {
+  .compare-pick {
+    opacity: 1;
+    transform: none;
+    left: 7px;
+    top: 7px;
+    padding: 8px;
+  }
+  .compare-pick span {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .collection {
+    height: 260px;
+  }
+  .scene-copy h1 {
+    font-size: 5vw;
+  }
+  .scene-controls {
+    margin-top: 15px;
+  }
+  .scene-controls button {
+    width: 27px;
+    height: 27px;
+  }
+  .pin {
+    width: 26px;
+    height: 26px;
+    margin: -13px;
+  }
+  .pin span {
+    display: none;
+  }
+}
+@media (max-width: 610px) {
+  .collection {
+    height: clamp(202px, 54vw, 260px);
+  }
+  .scene {
+    left: 57%;
+    transform: translate(-57%, -50%);
+  }
+  .scene-copy h1 {
+    font-size: 5.15vw;
+  }
+  .scene-controls {
+    gap: 6px;
+    font-size: 10px;
+  }
+  .scene-controls div {
+    width: 36px;
+  }
+  .pin {
+    width: 24px;
+    height: 24px;
+    margin: -12px;
+  }
+  .pin:nth-child(n + 3) {
+    display: none;
+  }
+  .compare-columns section {
+    min-width: 142px;
+  }
+  .compare-columns {
+    gap: 10px;
+  }
+  dialog.overlay > div {
+    padding: 16px;
+  }
+  .compare-bar {
+    bottom: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .pin::before {
+    display: none;
+  }
+  .product-photo:hover img,
+  .quick-add:hover {
+    transform: none;
+  }
+}

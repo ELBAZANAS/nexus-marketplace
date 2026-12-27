@@ -8,3 +8,6 @@ server.js
 .env*
 !.env.example
 .aistudio/
+
+.nexus-data/
+*.sqlite*

@@ -183,7 +183,7 @@ export default function SalesChart({ points, title }: SalesChartProps) {
 
           {area && <path d={area} fill="url(#sales-area)" />}
           {line && (
-            <path d={line} fill="none" stroke={ink} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            <path className="sales-line" pathLength={1} d={line} fill="none" stroke={ink} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
           )}
 
           {coords.map((point, index) => {
